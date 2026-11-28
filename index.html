@@ -1,89 +1,51 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My To-Do List</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:25px 15px;display:flex;justify-content:center;align-items:center;background:#edf2f7;font-family:Arial,sans-serif}
-.container{width:100%;max-width:440px;padding:25px;background:white;border-radius:14px;box-shadow:0 8px 25px #0002}
-h1{text-align:center;color:#263238;margin:0 0 8px}
-.subtitle{text-align:center;color:#718096;margin:0 0 22px}
-.input-row{display:flex;gap:8px}
-#taskInput{flex:1;min-width:0;padding:12px;border:1px solid #cbd5e0;border-radius:7px;font-size:16px}
-button{border:0;border-radius:7px;padding:11px 15px;color:white;background:#3182ce;font-size:15px;cursor:pointer}
-ul{list-style:none;margin:20px 0 0;padding:0}
-li{display:flex;align-items:center;gap:10px;padding:12px 10px;margin-bottom:9px;background:#f7fafc;border-radius:7px;overflow-wrap:anywhere}
-li span{flex:1;color:#2d3748}
-li.completed span{text-decoration:line-through;color:#a0aec0}
-.delete{padding:7px 10px;background:#e53e3e;font-size:13px}
-.empty{justify-content:center;color:#a0aec0}
-.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;color:#718096;font-size:13px}
-.clear{background:#718096;padding:8px 10px;font-size:13px}
-</style>
+  <meta charset="UTF-8">
+  <title>Simple Weather App</title>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 50px auto; text-align: center; }
+    input, button { padding: 8px; font-size: 16px; }
+    #result { margin-top: 20px; }
+  </style>
 </head>
 <body>
-<main class="container">
-<h1>My To-Do List</h1>
-<p class="subtitle">Organize your day, one task at a time.</p>
-<div class="input-row">
-<input id="taskInput" type="text" placeholder="Enter a task..." aria-label="New task">
-<button onclick="addTask()">Add</button>
-</div>
-<ul id="taskList"></ul>
-<div class="footer">
-<span id="taskCount">0 tasks left</span>
-<button class="clear" onclick="clearCompleted()">Clear completed</button>
-</div>
-</main>
-<script>
-const taskInput=document.getElementById("taskInput");
-const taskList=document.getElementById("taskList");
-const taskCount=document.getElementById("taskCount");
-let tasks=JSON.parse(localStorage.getItem("todoTasks")||"[]");
 
-function saveTasks(){localStorage.setItem("todoTasks",JSON.stringify(tasks));}
-function renderTasks(){
-  taskList.innerHTML="";
-  if(tasks.length===0){
-    const empty=document.createElement("li");
-    empty.className="empty";
-    empty.textContent="No tasks yet. Add your first task!";
-    taskList.appendChild(empty);
-  }
-  tasks.forEach((task,index)=>{
-    const li=document.createElement("li");
-    if(task.completed)li.classList.add("completed");
-    const checkbox=document.createElement("input");
-    checkbox.type="checkbox";
-    checkbox.checked=task.completed;
-    checkbox.setAttribute("aria-label","Mark task complete");
-    checkbox.addEventListener("change",()=>toggleTask(index));
-    const span=document.createElement("span");
-    span.textContent=task.text;
-    const del=document.createElement("button");
-    del.className="delete";
-    del.textContent="Delete";
-    del.addEventListener("click",()=>deleteTask(index));
-    li.append(checkbox,span,del);
-    taskList.appendChild(li);
-  });
-  const remaining=tasks.filter(task=>!task.completed).length;
-  taskCount.textContent=remaining+" task"+(remaining===1?"":"s")+" left";
-}
-function addTask(){
-  const text=taskInput.value.trim();
-  if(!text){alert("Please enter a task.");return;}
-  tasks.push({text,completed:false});
-  taskInput.value="";
-  saveTasks();renderTasks();taskInput.focus();
-}
-function toggleTask(index){tasks[index].completed=!tasks[index].completed;saveTasks();renderTasks();}
-function deleteTask(index){tasks.splice(index,1);saveTasks();renderTasks();}
-function clearCompleted(){tasks=tasks.filter(task=>!task.completed);saveTasks();renderTasks();}
-taskInput.addEventListener("keydown",event=>{if(event.key==="Enter")addTask();});
-renderTasks();
-</script>
+  <h2>Weather App</h2>
+  <input id="city" placeholder="Enter city name">
+  <button onclick="getWeather()">Search</button>
+  <div id="result"></div>
+
+  <script>
+    async function getWeather() {
+      const city = document.getElementById('city').value;
+      const result = document.getElementById('result');
+      result.innerHTML = 'Loading...';
+
+      try {
+        // 1. Get city coordinates
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`);
+        const geoData = await geoRes.json();
+        if (!geoData.results) throw new Error('City not found');
+        
+        const { latitude, longitude, name, country } = geoData.results[0];
+
+        // 2. Get weather data
+        const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`);
+        const { current } = await weatherRes.json();
+
+        // 3. Display result
+        result.innerHTML = `
+          <h3>${name}, ${country}</h3>
+          <p>Temperature: <b>${current.temperature_2m}°C</b></p>
+          <p>Humidity: <b>${current.relative_humidity_2m}%</b></p>
+          <p>Wind: <b>${current.wind_speed_10m} km/h</b></p>
+        `;
+      } catch (err) {
+        result.innerHTML = `<p style="color:red">${err.message}</p>`;
+      }
+    }
+  </script>
+
 </body>
 </html>
